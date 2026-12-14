@@ -1,0 +1,908 @@
+﻿<!doctype html>
+<html lang="en" data-mode="desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141416">
+<title>MyTV Plus</title>
+<style>
+/* MyNotTV+ â€” dark console UI.
+ *
+ * Design language (from the "UI design for tv site and phone and pc" mockup):
+ * near-black canvas #141416, one blue accent #2f7bf6 (+ #5b98ff hover tint),
+ * gold ratings, red live badges, 12px radii, hairline separators, no gradients.
+ * <html data-mode> is desktop | phone | tv â€” set by the script at the bottom.
+ * The markup classes and the whole data layer are the live site's; only the
+ * skin below is new. */
+:root{
+  --bg:#141416;--bg-2:#18181b;--surface:#1d1d21;--surface-2:#25252a;
+  --line:#2f2f35;--line-soft:#26262b;
+  --text:#f3f3f5;--muted:#9c9ca5;--dim:#6d6d75;
+  --accent:#2f7bf6;--accent-2:#5b98ff;--accent-soft:rgba(47,123,246,.16);--accent-line:#2b4a7f;
+  --gold:#f5c542;--live:#ef4444;--live-soft:rgba(239,68,68,.15);
+  --radius:12px;--radius-sm:8px;
+  --maxw:1280px;--header-h:4.5rem;--pad:clamp(1rem,4vw,3rem);
+  --shadow:0 26px 70px rgba(0,0,0,.58);
+  color-scheme:dark;
+}
+html{font-size:16px}
+html[data-mode="tv"]{font-size:clamp(16px,1.05vw,28px);--pad:clamp(2rem,5vw,5rem);--header-h:5.25rem;--maxw:1560px}
+html[data-mode="phone"]{--pad:1rem;--header-h:3.5rem}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--text);
+  font:400 1rem/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Arabic",Tahoma,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+img{max-width:100%}
+svg{display:block}
+[hidden]{display:none!important}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px;border-radius:6px}
+
+/* ------------------------------------------------------------- remote focus */
+/* TV / D-pad: whatever receives focus gets a solid accent ring and a lift. */
+.kf{position:relative}
+.kf.tab{background:var(--accent);color:#fff;border-radius:8px}
+.poster.kf .art,.chan.kf{box-shadow:0 0 0 3px var(--accent),0 18px 40px rgba(0,0,0,.6);transform:translateY(-2px)}
+.btn.kf,.viewmore.kf,.sel-btn.kf,.ep.kf{box-shadow:0 0 0 3px var(--accent)}
+.sheet .x.kf{background:var(--accent);border-color:var(--accent)}
+
+/* --------------------------------------------------------------- top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;height:var(--header-h);
+  display:flex;align-items:center;background:rgba(20,20,22,.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line-soft)}
+.bar-in{width:100%;max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:2.25rem;
+  min-height:var(--header-h);padding:0 var(--pad)}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.2rem;letter-spacing:-.01em;white-space:nowrap}
+.brand .plus{color:var(--accent);margin-left:.15rem}
+nav.tabs{display:flex;gap:.25rem;align-self:stretch}
+.tab{position:relative;display:flex;align-items:center;padding:0 1rem;color:var(--muted);font-weight:500;font-size:.95rem;
+  border-bottom:2px solid transparent;transition:color .18s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab::after{content:"";position:absolute;left:1rem;right:1rem;bottom:-1px;height:2px;border-radius:2px;
+  background:var(--accent);transform:scaleX(0);transition:transform .18s}
+.tab[aria-selected="true"]{color:var(--accent-2)}
+.tab[aria-selected="true"]::after{transform:scaleX(1)}
+.spacer{flex:1}
+.search{display:flex;align-items:center;gap:.5rem;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;
+  padding:0 .75rem;height:2.6rem;min-width:0;max-width:22rem;flex:1;transition:border-color .18s,background .18s}
+.search:focus-within{border-color:var(--accent);background:var(--surface)}
+.search svg{width:1rem;height:1rem;color:var(--dim);flex:none}
+.search input{border:0;background:none;color:var(--text);outline:none;width:100%;min-width:0;font-size:.95rem}
+.search input::placeholder{color:var(--dim)}
+
+/* ---------------------------------------------------------------- shell */
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+.view[hidden]{display:none!important}
+
+/* ------------------------------------------------------------ tags/chips */
+.tag{display:inline-flex;align-items:center;gap:.35rem;height:1.5rem;padding:0 .55rem;border-radius:6px;
+  font-size:.72rem;font-weight:600;border:1px solid var(--line);color:var(--muted);background:var(--surface-2);line-height:1;
+  letter-spacing:.01em}
+.tag-primary{color:var(--accent-2);border-color:var(--accent-line);background:var(--accent-soft)}
+.tag-live{color:var(--live);border-color:rgba(239,68,68,.5);background:var(--live-soft);font-weight:700;letter-spacing:.04em}
+.tag-live .dot{width:.4rem;height:.4rem;border-radius:50%;background:var(--live)}
+.tag svg{width:.8rem;height:.8rem}
+
+/* ------------------------------------------------- sections + view all */
+section.block{margin-top:2.5rem}
+.view>section.block:first-child{margin-top:1.75rem}
+.head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
+.head h2{font-size:1.35rem;font-weight:600}
+.head .sub{color:var(--dim);font-size:.82rem;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.viewmore{display:inline-flex;align-items:center;gap:.4rem;color:var(--accent-2);font-weight:600;font-size:.85rem;flex:none;
+  padding:.45rem .85rem;border:1px solid var(--line);border-radius:999px;background:var(--surface);
+  transition:border-color .18s,background .18s;white-space:nowrap}
+.viewmore:hover{background:var(--accent-soft);border-color:var(--accent-line)}
+.viewmore svg{width:.9rem;height:.9rem}
+
+/* ---------------------------------------------------------------- grids */
+.cat-grid{display:grid;gap:1.1rem 1.3rem;justify-items:center}
+.chan-grid{grid-template-columns:repeat(3,1fr)}
+.result-grid{grid-template-columns:repeat(3,1fr)}
+.chan-grid>*{width:100%;max-width:27rem}
+.result-grid>*{width:100%;max-width:15rem}
+.catsec.collapsed .cat-grid>*:nth-child(n+4){display:none}
+
+/* --------------------------------------------------------- poster card */
+.poster{min-width:0;cursor:pointer;transition:transform .18s}
+.poster .art{position:relative;aspect-ratio:2/3;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;display:grid;place-items:center;transition:border-color .18s,box-shadow .18s}
+.poster:hover .art{border-color:#3a3a42;box-shadow:0 16px 36px rgba(0,0,0,.5)}
+.poster .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:5.5rem;font-weight:700;color:rgba(255,255,255,.05)}
+.poster .ic{color:var(--dim);width:1.9rem;height:1.9rem;position:relative}
+.poster .ic svg{width:100%;height:100%}
+.poster .gt{position:absolute;top:.55rem;left:.55rem;height:1.4rem;padding:0 .5rem}
+.poster .rate{position:absolute;top:.55rem;right:.55rem;display:inline-flex;align-items:center;gap:.25rem;height:1.4rem;padding:0 .5rem;
+  border-radius:6px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.1);color:var(--gold);
+  font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}
+.poster .rate svg{width:.7rem;height:.7rem}
+.poster .ov{position:absolute;inset:0;background:rgba(10,10,12,.5);display:grid;place-items:center;opacity:0;transition:opacity .18s}
+.poster:hover .ov,.poster.kf .ov{opacity:1}
+.poster .play{width:2.9rem;height:2.9rem;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;
+  box-shadow:0 8px 22px rgba(47,123,246,.45)}
+.poster .play svg{width:1.15rem;height:1.15rem;margin-left:2px}
+.poster .ttl{font-weight:600;font-size:.92rem;margin-top:.6rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.poster .psub{color:var(--dim);font-size:.78rem;margin-top:.2rem;display:flex;gap:.35rem;font-variant-numeric:tabular-nums}
+
+/* -------------------------------------------------------- channel card */
+.chan{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:.9rem;
+  display:flex;flex-direction:column;gap:.75rem;cursor:pointer;
+  transition:border-color .18s,background .18s,box-shadow .18s}
+.chan:hover{border-color:#3a3a42;background:var(--surface-2)}
+.chan-top{display:flex;align-items:center;gap:.8rem}
+.logo{width:3rem;height:3rem;border-radius:var(--radius-sm);flex:none;display:grid;place-items:center;background:var(--bg-2);
+  border:1px solid var(--line);font-weight:700;font-size:.95rem;color:var(--muted);letter-spacing:-.01em}
+.chan-id{min-width:0;flex:1}
+.chan-id .nm{font-weight:600;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chan-id .ct{color:var(--dim);font-size:.78rem;margin-top:.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* --------------------------------------------------------------- empty */
+.empty{color:var(--dim);text-align:center;padding:2.75rem 0;font-size:.95rem;border:1px dashed var(--line);border-radius:var(--radius)}
+
+/* ------------------------------------------------------ detail sheet */
+.scrim{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.68);backdrop-filter:blur(3px);
+  display:flex;align-items:flex-start;justify-content:center;padding:2.5rem 1rem;overflow:auto}
+.scrim[hidden]{display:none!important}
+.sheet{width:100%;max-width:46rem;background:#1b1b1f;border:1px solid #2e2e34;border-radius:14px;overflow:hidden;
+  box-shadow:var(--shadow);animation:pop .18s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+.sheet .banner{position:relative;aspect-ratio:16/8.4;background:var(--surface);display:grid;place-items:center;overflow:hidden}
+.sheet .banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,20,22,0) 35%,rgba(20,20,22,.92) 100%)}
+.sheet .banner .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:8.5rem;font-weight:700;color:rgba(255,255,255,.06)}
+.sheet .banner .ic{width:3rem;height:3rem;color:var(--dim);position:relative}
+.sheet .banner .ic svg{width:100%;height:100%}
+.sheet .x{position:absolute;top:.75rem;right:.75rem;width:2.25rem;height:2.25rem;border-radius:50%;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;z-index:2;transition:background .18s}
+.sheet .x:hover{background:var(--accent)}
+.sheet .x svg{width:1rem;height:1rem}
+.sheet .body{padding:1.25rem 1.4rem 1.6rem}
+.sheet h2{font-size:1.5rem;font-weight:700;line-height:1.25}
+.sheet .meta{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.65rem}
+.sheet .meta .yd{color:var(--dim);font-size:.85rem;font-variant-numeric:tabular-nums}
+.sheet .desc{color:var(--muted);font-size:.92rem;margin-top:.85rem;line-height:1.65}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.15rem;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:.5rem;height:2.6rem;padding:0 1.15rem;border-radius:10px;font-weight:600;font-size:.92rem;
+  border:1px solid transparent;transition:background .18s,border-color .18s}
+.btn svg{width:1rem;height:1rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-2)}
+.sel{position:relative}
+.sel-btn{display:inline-flex;align-items:center;gap:.5rem;height:2.6rem;padding:0 .9rem;border-radius:10px;background:var(--surface);
+  border:1px solid var(--line);color:var(--text);font-weight:500;font-size:.88rem;transition:border-color .18s}
+.sel-btn:hover{border-color:var(--accent-line)}
+.sel-btn>svg{width:1rem;height:1rem;color:var(--muted)}
+.sel-btn .lbl{color:var(--dim)}
+.sel-btn .chev{display:inline-flex}
+.sel-btn .chev svg{width:.85rem;height:.85rem;color:var(--dim)}
+.sel-menu{position:absolute;left:0;bottom:calc(100% + .4rem);min-width:12rem;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:10px;padding:.25rem;box-shadow:var(--shadow);z-index:3}
+.sel-menu[hidden]{display:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;padding:.5rem .6rem;border-radius:6px;
+  color:var(--text);font-size:.88rem;text-align:left}
+.opt:hover{background:rgba(255,255,255,.07)}
+.opt .ck{display:inline-flex;color:var(--accent-2);visibility:hidden}
+.opt .ck svg{width:.95rem;height:.95rem}
+.opt[aria-selected="true"]{color:var(--accent-2)}
+.opt[aria-selected="true"] .ck{visibility:visible}
+.cc-hint{color:var(--dim);font-size:.78rem;margin-top:.9rem}
+
+/* ------------------------------------------------------------- player */
+.pw{position:fixed;inset:0;background:#000;z-index:120;display:flex;align-items:center;justify-content:center}
+.pw[hidden]{display:none}
+.pw video{width:100%;height:100%;background:#000;object-fit:contain}
+.pw .x{position:absolute;top:1rem;right:1rem;width:2.75rem;height:2.75rem;border-radius:50%;background:rgba(0,0,0,.6);
+  border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;z-index:2}
+.pw .x:hover{background:var(--accent)}
+.pw .x svg{width:1.1rem;height:1.1rem}
+.pwmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  padding:1rem 1.4rem;border-radius:14px;background:rgba(20,20,22,.94);
+  border:1px solid var(--line);font-size:.95rem;max-width:80%;text-align:center}
+.pwmsg[hidden]{display:none}
+.eps{display:grid;gap:.5rem;max-height:42vh;overflow:auto;margin-top:.9rem}
+.ep{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;
+  padding:.7rem .85rem;border-radius:10px;border:1px solid var(--line);cursor:pointer;
+  background:var(--surface);color:inherit;font:inherit;text-align:left;transition:border-color .18s,background .18s}
+.ep:hover{background:var(--surface-2);border-color:var(--accent-line)}
+.ep .epb svg{width:1rem;height:1rem}
+@media (max-width:480px){.sheet h2{font-size:1.25rem}.actions .btn,.actions .sel-btn{height:2.4rem}}
+
+/* ---------------------------------------------------------------- footer */
+footer{margin-top:3.25rem;border-top:1px solid var(--line-soft);padding:1.5rem 0 1rem}
+.foot-in{display:flex;flex-wrap:wrap;gap:.9rem 2.25rem;align-items:center;justify-content:space-between}
+footer .brand{font-size:1rem}
+.foot-links{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;color:var(--dim);font-size:.85rem}
+.foot-links a:hover{color:var(--text)}
+.foot-note{color:var(--dim);font-size:.78rem;margin-top:.9rem;opacity:.8}
+
+/* --------------------------------------------- images from the provider */
+.art .pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art .wm,.art .ic,.art .tag,.art .rate,.art .ov{position:relative;z-index:2}
+.logo.has-pic{overflow:hidden;padding:0;background:#0b0b0d}
+.logo.has-pic img{width:100%;height:100%;object-fit:contain}
+.banner-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+.banner .wm,.banner .ic,.banner .x{position:relative;z-index:2}
+
+/* ------------------------------------------------------------- phones */
+@media (max-width:680px){
+  .bar-in{flex-wrap:wrap;gap:.5rem;padding-top:.4rem;padding-bottom:0;min-height:0}
+  nav.tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line-soft)}
+  nav.tabs::-webkit-scrollbar{display:none}
+  .tab{padding:.7rem .85rem;font-size:.9rem}
+  .search{max-width:none;order:2;margin-left:.5rem}
+  .chan-grid,.result-grid{grid-template-columns:repeat(2,1fr)}
+  .chan-grid>*,.result-grid>*{max-width:none}
+  .sheet{max-width:none;border-radius:14px}
+  .scrim{padding:1rem .6rem}
+}
+@media (max-width:480px){
+  section.block{margin-top:1.75rem}
+  .view>section.block:first-child{margin-top:1.1rem}
+  .head{margin-bottom:.8rem;gap:.6rem}
+  .head h2{font-size:1.1rem}
+  .result-grid{grid-template-columns:repeat(2,1fr);gap:.7rem}
+  .chan-grid{grid-template-columns:1fr}
+  .poster .ttl{font-size:.85rem}
+  .poster .wm{font-size:4rem}
+  .viewmore{padding:.35rem .55rem;font-size:.78rem}
+  .chan{padding:.75rem}
+  .logo{width:2.6rem;height:2.6rem}
+}
+
+/* ----------------------------------------- large screens / TV (1600px+) */
+@media (min-width:1600px){
+  :root{--maxw:1560px}
+  .bar-in{gap:2.5rem}
+  .brand{font-size:1.5rem}
+  .tab{padding:0 1.4rem;font-size:1.05rem}
+  .search{height:2.9rem;max-width:24rem}
+  .search input{font-size:1.05rem}
+  .head{margin-bottom:1.5rem}
+  .head h2{font-size:1.6rem}
+  .head .sub{font-size:.95rem}
+  .viewmore{font-size:.95rem;padding:.55rem 1rem}
+  section.block{margin-top:3.25rem}
+  .cat-grid{gap:1.4rem}
+  .chan-grid>*{max-width:32rem}
+  .result-grid>*{max-width:18rem}
+  .chan{padding:1.15rem;gap:.9rem}
+  .logo{width:3.6rem;height:3.6rem;font-size:1.1rem}
+  .chan-id .nm{font-size:1.05rem}
+  .chan-id .ct{font-size:.88rem}
+  .poster .ttl{font-size:1.05rem}
+  .poster .psub{font-size:.9rem}
+  .foot-links{font-size:.95rem}
+  :focus-visible{outline-width:3px;outline-offset:3px}
+}
+/* ------------------------------------------- very large screens / 4K TV */
+@media (min-width:2300px){
+  :root{--maxw:2040px}
+  .bar-in{gap:3rem}
+  .brand{font-size:1.8rem}
+  .tab{padding:0 1.8rem;font-size:1.2rem}
+  .search{height:3.2rem;max-width:28rem}
+  .head h2{font-size:2rem}
+  section.block{margin-top:4.5rem}
+  .chan-grid>*{max-width:40rem}
+  .result-grid>*{max-width:22rem}
+  :focus-visible{outline-width:4px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar" id="bar">
+  <div class="bar-in">
+    <a class="brand" href="#" aria-label="MyNotTV+ home">MyNotTV<span class="plus">+</span></a>
+    <nav class="tabs" role="tablist" aria-label="Browse">
+      <button class="tab" role="tab" aria-selected="true" data-view="live">Live TV</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="movies">Movies</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="series">Series</button>
+    </nav>
+    <div class="spacer"></div>
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search channels, titlesâ€¦" aria-label="Search">
+    </label>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="view" data-view="live"><div id="liveList"></div></div>
+  <div class="view" data-view="movies" hidden><div id="movieList"></div></div>
+  <div class="view" data-view="series" hidden><div id="seriesList"></div></div>
+  <div class="view" data-view="search" hidden id="searchView"></div>
+</main>
+
+<footer class="wrap">
+  <div class="foot-in">
+    <a class="brand" href="#">MyNotTV<span class="plus">+</span></a>
+    <div class="foot-links"><a href="#">Home</a><a href="#">Live TV</a><a href="#">Movies</a><a href="#">Series</a></div>
+  </div>
+  <div class="foot-note">MyNotTV+</div>
+</footer>
+
+<div class="scrim" id="detail" hidden role="dialog" aria-modal="true" aria-label="Title details"></div>
+
+
+<script src="/hls.min.js"></script>
+<script>
+/* Real data layer for the redesigned UI.
+ *
+ * The mockup shipped with hard-coded placeholder arrays and a play button that only
+ * toggled its own label. This connects the same markup to the live site:
+ *   /data/channels.json   368 live channels
+ *   /data/movies.json     12,792 movies
+ *   /data/series.json     8,265 series
+ *   /data/eps/<k>.json    episodes for a series
+ *   /img?s=<token>        posters and logos
+ *   /hls?s=<token>        live (hls.js)
+ *   /sign -> /mp4?s=      movies and episodes (6-hour signed link)
+ *   /sub?s=<token>        subtitles (served as WebVTT)
+ *
+ * Nothing here knows a provider name: every link is an opaque token the worker opens.
+ */
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var I = {
+    star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6 6.6.6-5 4.3 1.5 6.5L12 16.9 5.9 19.4 7.4 12.9l-5-4.3L9 8z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
+    film: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v16M16 4v16M3 9h5M16 9h5M3 15h5M16 15h5" stroke="currentColor" stroke-width="1.6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none"><path d="m6 15 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cc: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10.3a2 2 0 100 3.4M17 10.3a2 2 0 100 3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    audio: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9a3.5 3.5 0 010 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    tv: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+  };
+
+  var CH = [], MV = [], SR = [];
+  var LANG = { en: "English", ar: "Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©", ku: "Kurdish" };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function initials(n) {
+    var p = String(n || "?").replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean);
+    if (!p.length) return "?";
+    return (p[0][0] + (p[1] ? p[1][0] : (p[0][1] || ""))).toUpperCase();
+  }
+  function img(tok) { return tok ? "/img?s=" + encodeURIComponent(tok) : ""; }
+  function rating(v) { var n = parseFloat(v); return isNaN(n) ? "" : n.toFixed(1); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  /* ----------------------------------------------------------------- cards */
+  function posterHTML(m) {
+    var r = rating(m.r);
+    return '<article class="poster" tabindex="0" role="button" aria-label="' + esc(m.n) + '"' +
+      ' data-kind="' + (m._kind || "movie") + '" data-s="' + esc(m.s) + '" data-i="' + esc(m.i) + '"' +
+      ' data-k="' + esc(m.k || "") + '">' +
+      '<div class="art">' +
+        (m.l ? '<img class="pic" src="' + img(m.l) + '" alt="" loading="lazy" decoding="async">' : "") +
+        '<span class="wm" aria-hidden="true">' + esc((m.n || "?")[0]) + '</span>' +
+        '<span class="ic" aria-hidden="true">' + I.film + '</span>' +
+        (m.c ? '<span class="tag tag-primary gt">' + esc(m.c) + '</span>' : "") +
+        (r ? '<span class="rate">' + I.star + r + '</span>' : "") +
+        '<span class="ov"><span class="play">' + I.play + '</span></span>' +
+      '</div>' +
+      '<div class="ttl">' + esc(m.n) + '</div>' +
+      '<div class="psub"><span>' + esc(m.y || "") + '</span><span>Â·</span><span>' + esc(m.t || (m._kind === "series" ? plural(m.e || 0, "episode", "episodes") : "")) + '</span></div>' +
+      '</article>';
+  }
+
+  function chanCard(c) {
+    return '<article class="chan" tabindex="0" role="button" aria-label="' + esc(c.n) + '"' +
+      ' data-kind="channel" data-s="' + esc(c.s) + '">' +
+      '<div class="chan-top">' +
+        (c.l ? '<div class="logo has-pic"><img src="' + img(c.l) + '" alt="" loading="lazy" decoding="async"></div>'
+             : '<div class="logo" aria-hidden="true">' + initials(c.n) + '</div>') +
+        '<div class="chan-id"><div class="nm">' + esc(c.n) + '</div><div class="ct">' + esc(c.p || "Live") + '</div></div>' +
+      '</div></article>';
+  }
+
+  function catSection(title, sub, items, render, gridClass, cap) {
+    var shown = cap ? items.slice(0, cap) : items;
+    var more = items.length > shown.length;
+    return '<section class="block catsec">' +
+      '<div class="head"><div><h2>' + esc(title) + '</h2><div class="sub">' + esc(sub) + '</div></div>' +
+      (more ? '<button class="viewmore" type="button" data-all="' + esc(title) + '">All ' + items.length + I.down + '</button>' : '') +
+      '</div><div class="cat-grid ' + gridClass + '">' + shown.map(render).join('') + '</div></section>';
+  }
+
+  function groupBy(rows, key) {
+    var map = {};
+    rows.forEach(function (r) {
+      var k = (r[key] || "Other").trim() || "Other";
+      (map[k] = map[k] || []).push(r);
+    });
+    return Object.keys(map).sort(function (a, b) { return map[b].length - map[a].length; })
+      .map(function (k) { return [k, map[k]]; });
+  }
+
+  /* ------------------------------------------------------------------ data */
+  function loadJSON(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(url + " " + r.status);
+      return r.json();
+    });
+  }
+
+  function boot() {
+    Promise.all([
+      loadJSON("/data/channels.json").catch(function () { return []; }),
+      loadJSON("/data/movies.json").catch(function () { return []; }),
+      loadJSON("/data/series.json").catch(function () { return []; })
+    ]).then(function (res) {
+      CH = res[0] || []; MV = res[1] || []; SR = (res[2] || []).map(function (s) {
+        s._kind = "series"; return s;
+      });
+      renderAll();
+      document.body.classList.add("ready");
+    }).catch(function (e) {
+      $("#liveList").innerHTML = '<section class="block"><div class="empty">Could not load the catalogue.</div></section>';
+      console.error(e);
+    });
+  }
+
+  function renderAll() {
+    // live: grouped by package
+    var out = "";
+    groupBy(CH, "p").forEach(function (g) {
+      out += catSection(g[0], plural(g[1].length, "channel", "channels"), g[1], chanCard, "chan-grid", 24);
+    });
+    $("#liveList").innerHTML = out;
+
+    // movies: grouped by genre
+    var mv = "";
+    groupBy(MV, "c").forEach(function (g) {
+      mv += catSection(g[0], plural(g[1].length, "film", "films"), g[1], posterHTML, "result-grid", 18);
+    });
+    $("#movieList").innerHTML = mv;
+
+    // series: grouped by package
+    var sr = "";
+    groupBy(SR, "p").forEach(function (g) {
+      sr += catSection(g[0], plural(g[1].length, "series", "series"), g[1], posterHTML, "result-grid", 18);
+    });
+    $("#seriesList").innerHTML = sr;
+  }
+
+  /* ------------------------------------------------------------------- tabs */
+  var tabs = $$(".tab"), views = $$(".view");
+  var searchView = $("#searchView"), searchInput = $(".search input"), currentTab = "live";
+  function show(v) {
+    currentTab = v;
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-view") === v ? "true" : "false"); });
+    views.forEach(function (x) { x.hidden = x.getAttribute("data-view") !== v; });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      if (searchInput) searchInput.value = "";
+      show(t.getAttribute("data-view"));
+    });
+  });
+
+  /* --------------------------------------------------------------- view all */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".viewmore");
+    if (!b) return;
+    var title = b.getAttribute("data-all");
+    var src = currentTab === "live" ? CH : currentTab === "movies" ? MV : SR;
+    var key = currentTab === "movies" ? "c" : "p";
+    var items = src.filter(function (r) { return ((r[key] || "Other").trim() || "Other") === title; });
+    var render = currentTab === "live" ? chanCard : posterHTML;
+    var grid = currentTab === "live" ? "chan-grid" : "result-grid";
+    searchView.innerHTML = '<section class="block"><div class="head"><div><h2>' + esc(title) + '</h2>' +
+      '<div class="sub">' + items.length + ' titles</div></div>' +
+      '<button class="viewmore" type="button" data-back="1">Back</button></div>' +
+      '<div class="cat-grid ' + grid + '">' + items.slice(0, 600).map(render).join("") + '</div></section>';
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", "false"); });
+    views.forEach(function (x) { x.hidden = x !== searchView; });
+    window.scrollTo({ top: 0 });
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest('[data-back]')) show(currentTab);
+  });
+
+  /* ----------------------------------------------------------------- search */
+  function runSearch(raw) {
+    var disp = (raw || "").trim(), q = disp.toLowerCase();
+    if (!q) { show(currentTab); return; }
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", "false"); });
+    views.forEach(function (x) { x.hidden = x !== searchView; });
+    var hit = function (s) { return String(s || "").toLowerCase().indexOf(q) > -1; };
+    var ch = CH.filter(function (c) { return hit(c.n) || hit(c.p); });
+    var mvf = MV.filter(function (m) { return hit(m.n) || hit(m.c); });
+    var sv = SR.filter(function (s) { return hit(s.n) || hit(s.p); });
+    var total = ch.length + mvf.length + sv.length;
+    var html = '<section class="block"><div class="head"><div><h2>Results for &ldquo;' + esc(disp) + '&rdquo;</h2>' +
+      '<div class="sub">' + plural(total, "match", "matches") + '</div></div></div></section>';
+    if (ch.length) html += '<section class="block"><div class="head"><div><h2>Channels</h2></div></div>' +
+      '<div class="chan-grid cat-grid">' + ch.slice(0, 60).map(chanCard).join("") + '</div></section>';
+    if (mvf.length) html += '<section class="block"><div class="head"><div><h2>Movies</h2></div></div>' +
+      '<div class="result-grid cat-grid">' + mvf.slice(0, 120).map(posterHTML).join("") + '</div></section>';
+    if (sv.length) html += '<section class="block"><div class="head"><div><h2>Series</h2></div></div>' +
+      '<div class="result-grid cat-grid">' + sv.slice(0, 120).map(posterHTML).join("") + '</div></section>';
+    if (!total) html += '<section class="block"><div class="empty">Nothing matches &ldquo;' + esc(disp) + '&rdquo;.</div></section>';
+    searchView.innerHTML = html;
+    window.scrollTo({ top: 0 });
+  }
+  if (searchInput) {
+    searchInput.addEventListener("input", function () { runSearch(this.value); });
+    searchInput.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { this.value = ""; runSearch(""); }
+    });
+  }
+
+  /* ----------------------------------------------------------------- player */
+  var wrap = document.createElement("div");
+  wrap.id = "playerWrap";
+  wrap.className = "pw";
+  wrap.hidden = true;
+  wrap.innerHTML = '<video id="player" controls playsinline preload="metadata"></video>' +
+    '<div class="pwmsg" id="pwMsg" hidden>This stream is unavailable right now.</div>' +
+    '<button class="x pwclose" type="button" aria-label="Close player">' + I.x + '</button>';
+  var pwMsg = $("#pwMsg", wrap);
+  document.body.appendChild(wrap);
+  var video = $("#player", wrap);
+
+  /* The close buttons live in FOCUSABLE, so a click leaves them wearing the
+   * accent ring. Nothing else clears it -> the x stayed lit forever. */
+  function dropKf() { if (window.__clearKf) window.__clearKf(); }
+
+  function closePlayer() {
+    wrap.hidden = true;
+    try { video.pause(); } catch (e) {}
+    video.removeAttribute("src");
+    video.load();
+    document.body.style.overflow = "";
+    dropKf();
+  }
+  $(".pwclose", wrap).addEventListener("click", closePlayer);
+
+  function playLive(tok) {
+    var src = "/hls?s=" + encodeURIComponent(tok);
+    wrap.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (window.Hls && window.Hls.isSupported()) {
+      var hls = new window.Hls({ lowLatencyMode: true, backBufferLength: 30 });
+      window.__hls = (window.__hls && window.__hls.destroy && window.__hls.destroy(), hls);
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(window.Hls.Events.MANIFEST_PARSED, function () { video.play().catch(function () {}); });
+      hls.on(window.Hls.Events.ERROR, function (_e, d) {
+        if (d && d.fatal) {
+          try { hls.destroy(); } catch (err) {}
+          // no silent black screen: say it, rather than look broken
+          showPlayerMessage("This channel is off air right now. Try another one.");
+        }
+      });
+    } else {
+      video.src = src;
+      video.play().catch(function () {});
+    }
+    return true;
+  }
+
+  function showPlayerMessage(text) {
+    pwMsg.textContent = text;
+    pwMsg.hidden = false;
+    setTimeout(function () { pwMsg.hidden = true; }, 6000);
+  }
+
+  function sign(path) {
+    return fetch("/sign?p=" + encodeURIComponent(path)).then(function (r) {
+      if (!r.ok) throw new Error("sign " + r.status);
+      return r.text();
+    });
+  }
+
+  var tracks = [];
+  function clearTracks() {
+    tracks.forEach(function (t) { try { video.removeChild(t); } catch (e) {} });
+    tracks = [];
+  }
+  function addTrack(tok, lang) {
+    if (!tok) return;
+    sign("/sub?s=" + tok).then(function (signed) {
+      var t = document.createElement("track");
+      t.kind = "subtitles";
+      t.label = LANG[lang] || lang;
+      t.srclang = lang;
+      t.src = signed.trim();
+      video.appendChild(t);
+      tracks.push(t);
+      return new Promise(function (res) { t.addEventListener("load", res, { once: true }); });
+    }).catch(function () {});
+  }
+  function pickSubtitle(lang, subs) {
+    var list = video.textTracks;
+    for (var i = 0; i < list.length; i++) {
+      list[i].mode = (list[i].srclang === lang) ? "showing" : "disabled";
+    }
+    if (lang === "off") for (var j = 0; j < list.length; j++) list[j].mode = "disabled";
+  }
+
+  function playVod(tok, subs) {
+    wrap.hidden = false;
+    document.body.style.overflow = "hidden";
+    clearTracks();
+    if (window.__hls && window.__hls.destroy) { try { window.__hls.destroy(); } catch (e) {} }
+    video.addEventListener("error", function () {
+      if (wrap.hidden) return;
+      showPlayerMessage("This title could not be loaded.");
+    }, { once: true });
+    sign("/mp4?s=" + tok).then(function (signed) {
+      video.src = signed.trim();
+      // subtitles only make sense once we know they exist; add all available languages
+      if (subs) Object.keys(subs).forEach(function (k) { addTrack(subs[k], k); });
+      video.play().catch(function () {});
+    }).catch(function () {
+      video.removeAttribute("src");
+      video.load();
+    });
+    return true;
+  }
+
+  /* ------------------------------------------------------------ detail sheet */
+  var scrim = $("#detail");
+  function openSheet(inner) {
+    scrim.innerHTML = '<div class="sheet" role="document">' + inner + '</div>';
+    scrim.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeDetail() {
+    scrim.hidden = true;
+    scrim.innerHTML = "";
+    document.body.style.overflow = "";
+    dropKf();
+  }
+
+  function subControls(subs) {
+    var opts = ["Off"];
+    Object.keys(subs || {}).forEach(function (k) { opts.push(LANG[k] || k); });
+    var items = opts.map(function (o) {
+      return '<button class="opt" type="button" role="option" data-sub="' + esc(o === "Off" ? "off" : o) + '"' +
+        ' aria-selected="' + (o === "Off" ? "true" : "false") + '"><span>' + esc(o) + '</span>' +
+        '<span class="ck">' + I.check + '</span></button>';
+    }).join("");
+    if (opts.length < 2) return "";
+    return '<div class="sel"><button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false">' +
+      I.cc + '<span class="lbl">Subtitles</span><span class="cur">Off</span><span class="chev">' + I.down + '</span></button>' +
+      '<div class="sel-menu" role="listbox" hidden>' + items + '</div></div>';
+  }
+
+  function openMovie(m) {
+    var subs = {};
+    if (m.en) subs.en = m.en;
+    if (m.ar) subs.ar = m.ar;
+    if (m.ku) subs.ku = m.ku;
+    var banner = m.l ? '<img class="banner-pic" src="' + img(m.l) + '" alt="">' : "";
+    openSheet(
+      '<div class="banner">' + banner + '<span class="wm" aria-hidden="true">' + esc((m.n || "?")[0]) + '</span>' +
+        '<button class="x" type="button" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="body"><h2>' + esc(m.n) + '</h2>' +
+        '<div class="meta"><span class="tag tag-primary">' + esc(m.c || "Movie") + '</span>' +
+          (rating(m.r) ? '<span class="tag" style="color:var(--gold)">' + I.star + rating(m.r) + '</span>' : "") +
+          '<span class="yd">' + esc(m.y || "") + (m.t ? " Â· " + esc(m.t) : "") + '</span></div>' +
+        (m.d ? '<div class="desc">' + esc(m.d) + '</div>' : "") +
+        '<div class="actions"><button class="btn btn-primary" type="button" data-playmovie="' + esc(m.s) + '">' +
+          I.play + 'Play</button>' + subControls(subs) + '</div>' +
+        '<div class="cc-hint">Subtitles are converted on the fly and stay with this title.</div></div>'
+    );
+    scrim._subs = subs;
+  }
+
+  function openChannel(c) {
+    openSheet(
+      '<div class="banner">' + (c.l ? '<img class="banner-pic" src="' + img(c.l) + '" alt="">' : "") +
+        '<span class="wm" aria-hidden="true">' + esc((c.n || "?")[0]) + '</span>' +
+        '<button class="x" type="button" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="body"><h2>' + esc(c.n) + '</h2>' +
+        '<div class="meta"><span class="tag tag-primary">' + esc(c.p || "Live") + '</span>' +
+          '<span class="yd">Live channel</span></div>' +
+        '<div class="desc">Streaming live. If it does not start, the channel is off air right now.</div>' +
+        '<div class="actions"><button class="btn btn-primary" type="button" data-playlive="' + esc(c.s) + '">' +
+          I.play + 'Watch live</button></div></div>'
+    );
+  }
+
+  function openSeries(s) {
+    openSheet(
+      '<div class="banner">' + (s.l ? '<img class="banner-pic" src="' + img(s.l) + '" alt="">' : "") +
+        '<span class="wm" aria-hidden="true">' + esc((s.n || "?")[0]) + '</span>' +
+        '<button class="x" type="button" aria-label="Close">' + I.x + '</button></div>' +
+      '<div class="body"><h2>' + esc(s.n) + '</h2>' +
+        '<div class="meta"><span class="tag tag-primary">' + esc(s.p || "Series") + '</span>' +
+          (rating(s.r) ? '<span class="tag" style="color:var(--gold)">' + I.star + rating(s.r) + '</span>' : "") +
+          '<span class="yd">' + plural(s.e || 0, "episode", "episodes") + '</span></div>' +
+        '<div class="desc" id="epsMsg">Loading episodesâ€¦</div>' +
+        '<div class="eps" id="epsList"></div></div>'
+    );
+    var k = String(parseInt(s.k, 10) || 0);
+    loadJSON("/data/eps/" + ("000" + k).slice(-3) + ".json").then(function (pack) {
+      var eps = (pack && pack[s.i]) || [];
+      var msg = $("#epsMsg", scrim);
+      if (msg) msg.textContent = eps.length ? plural(eps.length, "episode", "episodes") : "No episodes found.";
+      var list = $("#epsList", scrim);
+      if (!list) return;
+      list.innerHTML = eps.slice(0, 400).map(function (e, idx) {
+        return '<button class="ep" type="button" data-playep="' + esc(e.s) + '"' +
+          ' data-ep-name="' + esc(e.n || "") + '"><span>' + (idx + 1) + '. ' + esc(e.n || "Episode " + (idx + 1)) +
+          '</span><span class="epb">' + I.play + '</span></button>';
+      }).join("");
+      list._subs = { en: eps[0] && eps[0].en, ar: eps[0] && eps[0].ar, ku: eps[0] && eps[0].ku };
+    }).catch(function () {
+      var msg = $("#epsMsg", scrim);
+      if (msg) msg.textContent = "Episodes could not be loaded.";
+    });
+  }
+
+  /* ------------------------------------------------------------ interactions */
+  document.addEventListener("click", function (e) {
+    var card = e.target.closest(".poster,.chan");
+    if (card && scrim.hidden) {
+      var kind = card.getAttribute("data-kind");
+      if (kind === "channel") {
+        var c = CH.filter(function (x) { return x.s === card.getAttribute("data-s"); })[0];
+        if (c) openChannel(c);
+      } else if (kind === "series") {
+        var s = SR.filter(function (x) { return x.i === card.getAttribute("data-i"); })[0];
+        if (s) openSeries(s);
+      } else {
+        var m = MV.filter(function (x) { return x.s === card.getAttribute("data-s"); })[0];
+        if (m) openMovie(m);
+      }
+      return;
+    }
+
+    var live = e.target.closest("[data-playlive]");
+    if (live) { closeDetail(); playLive(live.getAttribute("data-playlive")); return; }
+
+    // The player is a full-screen overlay: the sheet has to get out of its way,
+    // otherwise it stays painted on top of the video (it used to, for VOD only).
+    var movie = e.target.closest("[data-playmovie]");
+    if (movie) {
+      var subs = scrim._subs || {};
+      closeDetail();
+      playVod(movie.getAttribute("data-playmovie"), subs);
+      return;
+    }
+
+    var ep = e.target.closest("[data-playep]");
+    if (ep) {
+      var list = ep.closest(".eps");
+      var epSubs = (list && list._subs) || {};
+      closeDetail();
+      playVod(ep.getAttribute("data-playep"), epSubs);
+      return;
+    }
+  });
+
+  scrim.addEventListener("click", function (e) {
+    if (e.target === scrim || e.target.closest(".x")) { closeDetail(); return; }
+    var sb = e.target.closest(".sel-btn");
+    if (sb) {
+      var menu = sb.nextElementSibling, wasHidden = menu.hidden;
+      $$(".sel-menu", scrim).forEach(function (m) { m.hidden = true; });
+      $$(".sel-btn", scrim).forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+      menu.hidden = !wasHidden;
+      sb.setAttribute("aria-expanded", String(wasHidden));
+      return;
+    }
+    var opt = e.target.closest(".opt");
+    if (opt) {
+      var sel = opt.closest(".sel");
+      $$(".opt", sel).forEach(function (o) { o.setAttribute("aria-selected", "false"); });
+      opt.setAttribute("aria-selected", "true");
+      $(".cur", sel).textContent = opt.textContent.trim();
+      $(".sel-menu", sel).hidden = true;
+      $(".sel-btn", sel).setAttribute("aria-expanded", "false");
+      var val = opt.getAttribute("data-sub");
+      pickSubtitle(val === "Off" ? "off" : val, scrim._subs || {});
+      return;
+    }
+    if (!e.target.closest(".sel")) $$(".sel-menu", scrim).forEach(function (m) { m.hidden = true; });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (!wrap.hidden) { closePlayer(); return; }
+      if (!scrim.hidden) { closeDetail(); return; }
+    }
+    if ((e.key === "Enter" || e.key === " ") && scrim.hidden && wrap.hidden) {
+      var a = document.activeElement;
+      if (a && a.matches && a.matches(".poster,.chan")) { e.preventDefault(); a.click(); }
+    }
+  });
+
+  boot();
+  window.__mynottv = { channels: function () { return CH; }, movies: function () { return MV; }, series: function () { return SR; } };
+})();
+</script>
+
+<script>
+/* Device mode + remote-focus skin helpers.
+ * The CSS above switches on <html data-mode="tv|phone|desktop">; the mockup also
+ * paints whatever a D-pad focuses with a solid accent ring (.kf). Both are derived
+ * here so the data layer above never has to know about the screen it runs on. */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+
+  function mode() {
+    var w = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    var touch = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
+    if (w >= 1600 || (window.tizen && touch)) return "tv";
+    if (touch && w < 820) return "phone";
+    return "desktop";
+  }
+  function apply() { root.setAttribute("data-mode", mode()); }
+  apply();
+  window.addEventListener("resize", apply);
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(pointer:coarse)");
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+  }
+
+  var FOCUSABLE = ".tab,.viewmore,.poster,.chan,.btn,.sel-btn,.opt,.ep,.sheet .x,.pw .x,.foot-links a";
+  function clearKf() {
+    var old = document.querySelectorAll(".kf");
+    for (var i = 0; i < old.length; i++) old[i].classList.remove("kf");
+  }
+  window.__clearKf = clearKf;
+
+  /* A mouse click focuses too, but the ring is there for the D-pad/keyboard.
+   * Track the last input so a clicked button stops wearing it forever. */
+  var byKey = true;
+  document.addEventListener("keydown", function () { byKey = true; }, true);
+  document.addEventListener("mousedown", function () { byKey = false; }, true);
+  document.addEventListener("pointerdown", function () { byKey = false; }, true);
+
+  function ringWanted(el) {
+    if (!el) return false;
+    if (el.matches) {
+      try { return el.matches(":focus-visible"); } catch (err) { /* older engine */ }
+    }
+    return byKey;
+  }
+
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest(FOCUSABLE);
+    clearKf();
+    if (ringWanted(el)) el.classList.add("kf");
+  });
+  /* TVs report hover where a mouse would report focus. */
+  document.addEventListener("mouseover", function (e) {
+    if (root.getAttribute("data-mode") !== "tv" || !e.target.closest) return;
+    var el = e.target.closest(FOCUSABLE);
+    clearKf();
+    if (el) el.classList.add("kf");
+  });
+  /* ...and the pointer can also leave the page without firing mouseover at all
+   * (it exits over the x, say), which used to leave the ring stuck on. */
+  document.addEventListener("mouseout", function (e) {
+    if (root.getAttribute("data-mode") !== "tv") return;
+    if (byKey && document.activeElement && document.activeElement.closest &&
+        document.activeElement.closest(FOCUSABLE)) return; /* keep the D-pad ring */
+    clearKf();
+  });
+})();
+</script>
+</body>
+</html>

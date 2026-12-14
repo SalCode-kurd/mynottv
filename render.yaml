@@ -1,0 +1,12 @@
+# Render blueprint for MyNotTV+
+# Push this folder to GitHub, then in Render: New -> Blueprint -> pick the repo.
+# (Render reads this file automatically.)
+services:
+  - type: web
+    name: mynottv
+    runtime: node
+    plan: free
+    buildCommand: ""            # zero dependencies, nothing to build
+    startCommand: node server.js # no --open: Render has no browser to launch
+    healthCheckPath: /
+    autoDeploy: true

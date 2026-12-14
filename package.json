@@ -1,0 +1,14 @@
+{
+  "name": "mynottv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free movies, series and live TV for the Kurdish people - runs on your own PC, opens in any browser.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

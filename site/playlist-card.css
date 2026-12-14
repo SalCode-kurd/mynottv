@@ -1,0 +1,158 @@
+/* ============================================================================
+   Playlist / account cards — ported from AnyTV Plus (ui144.js + styles.css)
+   Re-skinned onto the MyNotTV+ token set (no vw units, responsive grid).
+   Include: <link rel="stylesheet" href="/playlist-card.css">
+   ========================================================================== */
+
+.pc-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:16px;
+  margin-top:4px;
+}
+
+.pc-card{
+  --pc-accent:#55dfc2;          /* mint, like the original UI */
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:18px;
+  background:var(--container);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.pc-card:hover{border-color:var(--border-2)}
+
+/* selected card = teal outline + soft glow, mirrors .playlist-card.selected */
+.pc-card.is-selected{
+  border-color:var(--pc-accent);
+  background:linear-gradient(180deg, rgba(85,223,194,.06), transparent 42%), var(--container);
+  box-shadow:0 0 0 1px rgba(85,223,194,.25), 0 0 24px -12px rgba(85,223,194,.55);
+}
+
+.pc-eyebrow{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--text-3);
+}
+.pc-card.is-selected .pc-eyebrow{color:var(--pc-accent)}
+
+.pc-title{
+  margin:0;
+  font-size:22px;
+  line-height:1.2;
+  font-weight:650;
+  letter-spacing:-.01em;
+  color:#fff;
+}
+
+.pc-sub{
+  margin:0;
+  font-size:13px;
+  color:var(--text-2);
+}
+.pc-sub b{color:var(--text);font-weight:600}
+
+/* status dot: active / free_trial / expired / deactivated */
+.pc-status{display:inline-flex;align-items:center;gap:6px}
+.pc-dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);flex:none}
+.pc-dot.ok{background:var(--pc-accent);box-shadow:0 0 0 3px rgba(85,223,194,.15)}
+.pc-dot.warn{background:var(--gold);box-shadow:0 0 0 3px rgba(216,165,51,.15)}
+.pc-dot.bad{background:var(--error);box-shadow:0 0 0 3px rgba(220,68,70,.15)}
+
+/* three stat boxes: LIVE TV / MOVIES / SERIES */
+.pc-counts{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin:2px 0 2px;
+}
+.pc-counts>div{
+  padding:12px 10px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  min-width:0;
+}
+.pc-counts strong{
+  display:block;
+  font-size:20px;
+  font-weight:700;
+  line-height:1.15;
+  color:#fff;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pc-counts span{
+  display:block;
+  margin-top:2px;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--text-3);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.pc-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:auto;      /* sticks buttons to the bottom on uneven cards */
+  padding-top:4px;
+}
+
+.pc-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:34px;
+  padding:0 14px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--text);
+  background:var(--elevated);
+  border:1px solid var(--border-2);
+  border-radius:var(--radius-sm);
+  white-space:nowrap;
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.pc-btn:hover{background:#2d2d2d;border-color:#575757}
+.pc-btn:active{transform:translateY(1px)}
+
+/* primary is the light mint pill from the original screenshot */
+.pc-btn.pc-primary{
+  background:linear-gradient(120deg,#effafa,#c4e8e5);
+  color:#061520;
+  border-color:#aacccb;
+}
+.pc-btn.pc-primary:hover{background:linear-gradient(120deg,#ffffff,#d3efec)}
+
+.pc-btn.pc-danger:hover{background:var(--error-bg);border-color:var(--error);color:var(--error-fg)}
+.pc-btn[disabled]{opacity:.45;pointer-events:none}
+
+/* empty state */
+.pc-empty{
+  padding:28px;
+  text-align:center;
+  border:1px dashed var(--border-2);
+  border-radius:var(--radius);
+  background:var(--container);
+}
+.pc-empty h3{margin:0 0 6px;font-size:16px}
+.pc-empty p{margin:0 0 14px;color:var(--text-2);font-size:13px}
+
+@media (max-width:520px){
+  .pc-card{padding:14px}
+  .pc-title{font-size:19px}
+  .pc-counts strong{font-size:17px}
+  .pc-btn{flex:1 1 auto;justify-content:center}
+}
